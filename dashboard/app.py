@@ -145,7 +145,8 @@ def page_ejecutivo(f):
             fig = px.area(eve, x="release_year", y="titulos", color="type",
                           color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY},
                           groupnorm=None)
-            fig.update_traces(line_shape="spline")
+            fig.update_traces(line_shape="spline", line_width=3)
+            fig.for_each_trace(lambda t: t.update(fillcolor=t.line.color))
             fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="", hovermode="x unified")
             st.plotly_chart(fig, use_container_width=True)
     with col2:
@@ -347,7 +348,7 @@ def page_financiero(f):
             fig.add_trace(go.Scatter(x=agg["genres"], y=agg["roi"], name="ROI %", yaxis="y2",
                                       line=dict(color=theme.GREEN, width=3)))
             fig.update_layout(**theme.PLOTLY_LAYOUT, barmode="group", hovermode="x unified",
-                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
+                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN, rangemode="tozero"))
             st.plotly_chart(fig, use_container_width=True)
     with col2:
         with theme.chart_card("Presupuesto vs. Recaudación", "Punto de equilibrio (línea punteada = ni gana ni pierde)"):
@@ -372,7 +373,7 @@ def page_financiero(f):
             fig.add_trace(go.Scatter(x=ev["release_year"], y=ev["roi"], name="ROI %", yaxis="y2",
                                       line=dict(color=theme.GREEN)))
             fig.update_layout(**theme.PLOTLY_LAYOUT, hovermode="x unified",
-                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
+                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN, rangemode="tozero"))
             st.plotly_chart(fig, use_container_width=True)
     with col4:
         with theme.chart_card("Top 15 películas más rentables"):

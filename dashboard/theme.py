@@ -8,7 +8,7 @@ BORDER_CARD = "#263147"
 BG_SIDEBAR = "#070A12"
 
 PRIMARY = "#8B5CF6"       # Violeta Eléctrico - Películas
-SECONDARY = "#3B82F6"     # Azul Cian Brillante - Series TV
+SECONDARY = "#38BDF8"     # Celeste del logo (ANALYTICS)
 TEAL = "#06B6D4"          # Turquesa - tendencias
 GREEN = "#10B981"         # Verde Esmeralda - ROI / éxito
 RED = "#F43F5E"           # Rojo Coral - pérdidas / alertas
