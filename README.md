@@ -1,4 +1,6 @@
-# StreamView Analytics — Examen Transversal (ADY1104)
+# StreamView Analytics - Examen Transversal (ADY1104)
+
+🔗 App en vivo: https://streamview-analytics-et.streamlit.app/
 
 Proyecto integrador de Visualización de Datos para la empresa ficticia
 **StreamView Analytics**, que consolida el trabajo de las 3 evaluaciones
@@ -6,13 +8,14 @@ anteriores (EP1, EP2 y EP3) en un único entregable: un modelo analítico de
 catálogo Netflix (2010–2025, 31.991 títulos) disponible en **dos formatos
 equivalentes**:
 
-1. **Power BI** (`dashboard/powerbi/StreamView_Analytics_EP2.pbix`) — el
+1. **Power BI** (`dashboard/powerbi/StreamView_Analytics_EP2.pbix`) - el
    modelo original, con las correcciones de la auditoría EP3 ya aplicadas.
-2. **Streamlit** (`dashboard/app.py`) — una aplicación web multiplataforma
+2. **Streamlit** (`dashboard/app.py`) - una aplicación web multiplataforma
    (PC, tablet o teléfono) que replica las mismas 4 páginas, los mismos
    filtros sincronizados y las mismas medidas/correcciones del modelo
    Power BI, para que el dashboard pueda verse igual en cualquier equipo sin
-   necesidad de tener Power BI Desktop instalado.
+   necesidad de tener Power BI Desktop instalado. Disponible públicamente en: 
+   https://streamview-analytics-et.streamlit.app/
 
 ## Mapeo a los 6 entregables oficiales del ET
 
@@ -23,11 +26,7 @@ equivalentes**:
 | 3 | Presentación Ejecutiva para la defensa (.pptx/.pdf, máx. 10 slides) | `docs/Presentacion_Ejecutiva/` |
 | 4 | Archivos del proyecto y código reproducible (.ipynb/.py) | `notebooks/` + `src/` + `dashboard/` |
 | 5 | Conjunto de datos y archivos complementarios | `data/` |
-| 6 | Carpeta del proyecto con estructura profesional | esta misma carpeta (`StreamView_Analytics/`) |
-
-Para el envío final, el enunciado pide un único .zip llamado
-`ADY1104_EFT_GrupoXX.zip`. Esta carpeta ya puede renombrarse/comprimirse tal
-cual para cumplir ese formato.
+| 6 | Carpeta del proyecto | esta misma carpeta (`StreamView_Analytics/`) |
 
 ## Estructura del proyecto
 
@@ -74,9 +73,9 @@ PC, una tablet o el navegador de un teléfono.
 | **01. Ejecutivo** | Visión macro del catálogo | Total Títulos (31.991), Calificación Ponderada (6,97/10), Cobertura Geográfica (75,4% · 147 países) |
 | **02. Catálogo** | Gerencia de Contenidos | Géneros únicos (28), Idiomas (83), % contenido no-inglés (56,3%), Género dominante (Drama) |
 | **03. Popularidad y Valoración** | Marketing y Producto | Volumen de votos, Popularidad promedio, Títulos aclamados (nota ≥ 8,0 y > 100 votos) |
-| **04. Financiero Películas** | Gerencia de Finanzas | Presupuesto Total USD ($140,27 Mil M), Recaudación Total USD ($391,41 Mil M), **Ganancia Neta USD ($227,10 Mil M — fórmula corregida)**, ROI Consolidado (161,9%) |
+| **04. Financiero Películas** | Gerencia de Finanzas | Presupuesto Total USD ($140,27 Mil M), Recaudación Total USD ($391,41 Mil M), **Ganancia Neta USD ($227,10 Mil M - fórmula corregida)**, ROI Consolidado (161,9%) |
 
-## Limpieza de datos (ETL) — anomalías corregidas
+## Limpieza de datos (ETL) - anomalías corregidas
 
 Los CSV de origen (16.000 filas cada uno) traían 5 anomalías respecto al
 diccionario teórico, corregidas en `src/etl.py` (y originalmente en Power
@@ -115,4 +114,4 @@ académicos, 2010–2025, 32.000 filas crudas → 31.991 títulos únicos tras
 limpieza).
 
 ---
-Grupo Amundarain · Villalobos — ADY1104 Visualización de Datos — Duoc UC
+Grupo Leonardo Amundarain · Felipe Villalobos - ADY1104 Visualización de Datos - Duoc UC
