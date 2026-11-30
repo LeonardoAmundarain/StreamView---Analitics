@@ -61,7 +61,6 @@ CSS = f"""
 .stApp {{ background-color: {BG_CANVAS}; }}
 @media (max-width: 600px) {{
     [data-testid="stMetric"] {{ padding: 10px 12px 8px 12px; }}
-    [data-testid="stMetricValue"] {{ font-size: 1.3rem; }}
     .sv-card {{ padding: 10px 14px; }}
     h1 {{ font-size: 1.4rem !important; }}
     h2 {{ font-size: 1.15rem !important; }}
@@ -76,15 +75,38 @@ section[data-testid="stSidebar"] {{
     border-radius: 10px;
     padding: 14px 16px 10px 16px;
 }}
-[data-testid="stMetricLabel"] {{ color: {TEXT_SUBTLE}; }}
+[data-testid="stMetricLabel"] {{
+    color: {TEXT_SUBTLE};
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+}}
 [data-testid="stMetricValue"] {{
     color: {TEXT_TITLE};
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: unset !important;
-    font-size: 1.55rem !important;
+    font-size: 1.3rem !important;
     line-height: 1.25 !important;
     word-break: break-word;
+}}
+[data-testid="stMetricDelta"] {{
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+}}
+[data-testid="stMetricDelta"] svg {{ flex-shrink: 0; }}
+/* Streamlit trunca el texto de métricas con esta clase interna - hay que
+   anularla ahí, no solo en el contenedor exterior. */
+[data-testid="stMetricValue"] .stMarkdownEllipsis,
+[data-testid="stMetricLabel"] .stMarkdownEllipsis,
+[data-testid="stMetricDelta"] .stMarkdownEllipsis {{
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+}}
+@media (max-width: 950px) {{
+    [data-testid="stMetricValue"] {{ font-size: 1.1rem !important; }}
 }}
 .sv-card {{
     background-color: {BG_CARD};
