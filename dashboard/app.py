@@ -28,7 +28,7 @@ st.set_page_config(
     page_title="StreamView Analytics",
     page_icon="🎬",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 st.markdown(theme.CSS, unsafe_allow_html=True)
 
@@ -120,6 +120,8 @@ def fmt_money_b(x):
 # ===========================================================================
 def page_ejecutivo(f):
     st.title("01. Ejecutivo — Visión Macro")
+    theme.page_kicker("Qué tan grande es el catálogo, cómo se reparte entre películas y series, "
+                       "y qué tan bien calificado está — la foto completa para la Dirección General.")
     total = f["content_key"].nunique()
     n_mov = (f["type"] == "Movie").sum()
     n_tv = (f["type"] == "TV Show").sum()
@@ -138,40 +140,41 @@ def page_ejecutivo(f):
 
     col1, col2 = st.columns([2, 1])
     with col1:
-        st.markdown("##### Evolución anual de incorporaciones")
-        eve = f.groupby(["release_year", "type"]).size().reset_index(name="titulos")
-        fig = px.area(eve, x="release_year", y="titulos", color="type",
-                      color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY},
-                      groupnorm=None)
-        fig.update_traces(line_shape="spline")
-        fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Evolución anual de incorporaciones"):
+            eve = f.groupby(["release_year", "type"]).size().reset_index(name="titulos")
+            fig = px.area(eve, x="release_year", y="titulos", color="type",
+                          color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY},
+                          groupnorm=None)
+            fig.update_traces(line_shape="spline")
+            fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="", hovermode="x unified")
+            st.plotly_chart(fig, use_container_width=True)
     with col2:
-        st.markdown("##### Distribución por tipo")
-        dist = f.groupby("type").size().reset_index(name="titulos")
-        fig = px.pie(dist, names="type", values="titulos", hole=0.6,
-                     color="type", color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
-        fig.update_layout(**theme.PLOTLY_LAYOUT, showlegend=True)
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Distribución por tipo"):
+            dist = f.groupby("type").size().reset_index(name="titulos")
+            fig = px.pie(dist, names="type", values="titulos", hole=0.6,
+                         color="type", color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
+            fig.update_traces(textinfo="percent+label", hovertemplate="%{label}: %{value} títulos<extra></extra>")
+            fig.update_layout(**theme.PLOTLY_LAYOUT, showlegend=True)
+            st.plotly_chart(fig, use_container_width=True)
 
     col3, col4 = st.columns(2)
     with col3:
-        st.markdown("##### Densidad de producción mundial")
-        bc = bridge_countries[bridge_countries["content_key"].isin(f["content_key"])]
-        cc = bc.groupby("country").size().reset_index(name="titulos")
-        fig = px.choropleth(cc, locations="country", locationmode="country names", color="titulos",
-                             color_continuous_scale=[theme.BG_CARD, theme.SECONDARY, theme.PRIMARY])
-        fig.update_geos(bgcolor=theme.BG_CARD, showframe=False, showcountries=True,
-                         landcolor=theme.BG_CANVAS, countrycolor=theme.GRID)
-        fig.update_layout(**theme.PLOTLY_LAYOUT)
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Densidad de producción mundial"):
+            bc = bridge_countries[bridge_countries["content_key"].isin(f["content_key"])]
+            cc = bc.groupby("country").size().reset_index(name="titulos")
+            fig = px.choropleth(cc, locations="country", locationmode="country names", color="titulos",
+                                 color_continuous_scale=[theme.BG_CARD, theme.SECONDARY, theme.PRIMARY])
+            fig.update_geos(bgcolor=theme.BG_CARD, showframe=False, showcountries=True,
+                             landcolor=theme.BG_CANVAS, countrycolor=theme.GRID)
+            fig.update_layout(**theme.PLOTLY_LAYOUT)
+            st.plotly_chart(fig, use_container_width=True)
     with col4:
-        st.markdown("##### Top 10 países generadores de contenido")
-        top10 = cc.sort_values("titulos", ascending=False).head(10).sort_values("titulos")
-        fig = px.bar(top10, x="titulos", y="country", orientation="h",
-                     color_discrete_sequence=[theme.PRIMARY])
-        fig.update_layout(**theme.PLOTLY_LAYOUT)
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Top 10 países generadores de contenido"):
+            top10 = cc.sort_values("titulos", ascending=False).head(10).sort_values("titulos")
+            fig = px.bar(top10, x="titulos", y="country", orientation="h",
+                         color_discrete_sequence=[theme.PRIMARY])
+            fig.update_layout(**theme.PLOTLY_LAYOUT)
+            st.plotly_chart(fig, use_container_width=True)
 
 
 # ===========================================================================
@@ -179,6 +182,8 @@ def page_ejecutivo(f):
 # ===========================================================================
 def page_catalogo(f):
     st.title("02. Catálogo — Gerencia de Contenidos")
+    theme.page_kicker("Qué contenido compone el catálogo: géneros, idiomas y audiencias — "
+                       "para decidir qué producir, licenciar o promocionar.")
     bg = bridge_genres[bridge_genres["content_key"].isin(f["content_key"])]
     n_generos = bg["genres"].nunique()
     n_idiomas = f["language"].nunique()
@@ -194,49 +199,49 @@ def page_catalogo(f):
 
     col1, col2 = st.columns([1.3, 1])
     with col1:
-        st.markdown("##### Treemap de géneros — tamaño: Nº de títulos · color: Calificación Ponderada")
-        gmerge = bg.merge(f[["content_key", "vote_average", "vote_count"]], on="content_key")
-        agg = gmerge.groupby("genres").apply(
-            lambda d: pd.Series({"titulos": d["content_key"].nunique(), "calif": weighted_rating(d)})
-        ).reset_index()
-        fig = px.treemap(agg, path=["genres"], values="titulos", color="calif",
-                          color_continuous_scale=theme.GENRE_GRADIENT,
-                          range_color=(6.3, 8.0))
-        fig.update_layout(**theme.PLOTLY_LAYOUT)
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Treemap de géneros", "Tamaño: Nº de títulos · Color: Calificación Ponderada"):
+            gmerge = bg.merge(f[["content_key", "vote_average", "vote_count"]], on="content_key")
+            agg = gmerge.groupby("genres").apply(
+                lambda d: pd.Series({"titulos": d["content_key"].nunique(), "calif": weighted_rating(d)})
+            ).reset_index()
+            fig = px.treemap(agg, path=["genres"], values="titulos", color="calif",
+                              color_continuous_scale=theme.GENRE_GRADIENT,
+                              range_color=(6.3, 8.0))
+            fig.update_layout(**theme.PLOTLY_LAYOUT)
+            st.plotly_chart(fig, use_container_width=True)
     with col2:
-        st.markdown("##### Audiencia estimada por tipo")
-        aud = f.groupby(["audiencia_estimada", "type"]).size().reset_index(name="titulos")
-        fig = px.bar(aud, x="titulos", y="audiencia_estimada", color="type", barmode="group",
-                     color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
-        fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="", yaxis_title="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Audiencia estimada por tipo"):
+            aud = f.groupby(["audiencia_estimada", "type"]).size().reset_index(name="titulos")
+            fig = px.bar(aud, x="titulos", y="audiencia_estimada", color="type", barmode="group",
+                         color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
+            fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="", yaxis_title="")
+            st.plotly_chart(fig, use_container_width=True)
 
     col3, col4 = st.columns([1, 1.3])
     with col3:
-        st.markdown("##### Top 10 idiomas — Movie vs TV Show")
-        top_lang = f["language_name"].value_counts().head(10).index
-        lg = f[f["language_name"].isin(top_lang)].groupby(["language_name", "type"]).size().reset_index(name="n")
-        totals = lg.groupby("language_name")["n"].transform("sum")
-        lg["pct"] = lg["n"] / totals * 100
-        fig = px.bar(lg, x="pct", y="language_name", color="type", orientation="h",
-                     color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
-        fig.update_layout(**theme.PLOTLY_LAYOUT, barmode="stack", legend_title_text="", yaxis_title="",
-                           xaxis_title="% del idioma")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Top 10 idiomas", "Movie vs TV Show"):
+            top_lang = f["language_name"].value_counts().head(10).index
+            lg = f[f["language_name"].isin(top_lang)].groupby(["language_name", "type"]).size().reset_index(name="n")
+            totals = lg.groupby("language_name")["n"].transform("sum")
+            lg["pct"] = lg["n"] / totals * 100
+            fig = px.bar(lg, x="pct", y="language_name", color="type", orientation="h",
+                         color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
+            fig.update_layout(**theme.PLOTLY_LAYOUT, barmode="stack", legend_title_text="", yaxis_title="",
+                               xaxis_title="% del idioma")
+            st.plotly_chart(fig, use_container_width=True)
     with col4:
-        st.markdown("##### Matriz de detalle de catálogo")
-        det = f[["title", "type", "release_year", "genres", "popularity", "vote_average"]].sort_values(
-            "popularity", ascending=False).head(200)
-        st.dataframe(
-            det, use_container_width=True, height=360, hide_index=True,
-            column_config={
-                "popularity": st.column_config.ProgressColumn(
-                    "Popularidad", min_value=0, max_value=float(f["popularity"].max() or 1), format="%.0f"),
-                "vote_average": st.column_config.NumberColumn("Calificación", format="%.1f ⭐"),
-                "release_year": st.column_config.NumberColumn("Año", format="%d"),
-            },
-        )
+        with theme.chart_card("Matriz de detalle de catálogo"):
+            det = f[["title", "type", "release_year", "genres", "popularity", "vote_average"]].sort_values(
+                "popularity", ascending=False).head(200)
+            st.dataframe(
+                det, use_container_width=True, height=360, hide_index=True,
+                column_config={
+                    "popularity": st.column_config.ProgressColumn(
+                        "Popularidad", min_value=0, max_value=float(f["popularity"].max() or 1), format="%.0f"),
+                    "vote_average": st.column_config.NumberColumn("Calificación", format="%.1f ⭐"),
+                    "release_year": st.column_config.NumberColumn("Año", format="%d"),
+                },
+            )
 
 
 # ===========================================================================
@@ -244,6 +249,8 @@ def page_catalogo(f):
 # ===========================================================================
 def page_popularidad(f):
     st.title("03. Popularidad y Valoración — Marketing y Producto")
+    theme.page_kicker("Qué títulos y qué creadores enganchan de verdad a la audiencia — "
+                       "para priorizar campañas y decisiones de catálogo.")
     min_votes = st.slider("Filtro de página · mínimo de votos (significancia estadística)", 0, 2000,
                            st.session_state["f_min_votes"], step=50, key="f_min_votes")
     fp = f[f["vote_count"] >= min_votes]
@@ -257,44 +264,44 @@ def page_popularidad(f):
 
     col1, col2 = st.columns([1.3, 1])
     with col1:
-        st.markdown("##### Popularidad vs. Calificación (tamaño = volumen de votos)")
-        fig = px.scatter(fp, x="vote_average", y="popularity", size="vote_count", color="type",
-                          hover_name="title", size_max=40, opacity=0.6,
-                          color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
-        fig.add_vline(x=fp["vote_average"].mean(), line_dash="dot", line_color=theme.TEXT_SUBTLE)
-        fig.add_hline(y=fp["popularity"].mean(), line_dash="dot", line_color=theme.TEXT_SUBTLE)
-        fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Popularidad vs. Calificación", "Tamaño del punto = volumen de votos"):
+            fig = px.scatter(fp, x="vote_average", y="popularity", size="vote_count", color="type",
+                              hover_name="title", size_max=40, opacity=0.6,
+                              color_discrete_map={"Movie": theme.PRIMARY, "TV Show": theme.SECONDARY})
+            fig.add_vline(x=fp["vote_average"].mean(), line_dash="dot", line_color=theme.TEXT_SUBTLE)
+            fig.add_hline(y=fp["popularity"].mean(), line_dash="dot", line_color=theme.TEXT_SUBTLE)
+            fig.update_layout(**theme.PLOTLY_LAYOUT, legend_title_text="")
+            st.plotly_chart(fig, use_container_width=True)
     with col2:
-        criterio = st.radio("Escalafón Top 10 por:", ["popularity", "Calificación Ponderada"], horizontal=True)
-        st.markdown("##### Top 10 contenidos")
-        if criterio == "popularity":
-            top = fp.nlargest(10, "popularity")[["title", "popularity"]].sort_values("popularity")
-            fig = px.bar(top, x="popularity", y="title", orientation="h", color_discrete_sequence=[theme.AMBER])
-        else:
-            tmp = fp.copy()
-            tmp["calif_tit"] = tmp["vote_average"]
-            top = tmp.nlargest(10, "calif_tit")[["title", "calif_tit"]].sort_values("calif_tit")
-            fig = px.bar(top, x="calif_tit", y="title", orientation="h", color_discrete_sequence=[theme.AMBER])
-        fig.update_layout(**theme.PLOTLY_LAYOUT, yaxis_title="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Top 10 contenidos"):
+            criterio = st.radio("Escalafón por:", ["popularity", "Calificación Ponderada"], horizontal=True)
+            if criterio == "popularity":
+                top = fp.nlargest(10, "popularity")[["title", "popularity"]].sort_values("popularity")
+                fig = px.bar(top, x="popularity", y="title", orientation="h", color_discrete_sequence=[theme.AMBER])
+            else:
+                tmp = fp.copy()
+                tmp["calif_tit"] = tmp["vote_average"]
+                top = tmp.nlargest(10, "calif_tit")[["title", "calif_tit"]].sort_values("calif_tit")
+                fig = px.bar(top, x="calif_tit", y="title", orientation="h", color_discrete_sequence=[theme.AMBER])
+            fig.update_layout(**theme.PLOTLY_LAYOUT, yaxis_title="")
+            st.plotly_chart(fig, use_container_width=True)
 
     col3, col4 = st.columns(2)
     with col3:
-        st.markdown("##### Top 10 directores con mayor presencia")
-        bdir = bridge_directors[bridge_directors["content_key"].isin(fp["content_key"])]
-        topdir = bdir["director"].value_counts().head(10).sort_values()
-        fig = px.bar(x=topdir.values, y=topdir.index, orientation="h", color_discrete_sequence=[theme.TEAL])
-        fig.update_layout(**theme.PLOTLY_LAYOUT, xaxis_title="Títulos", yaxis_title="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Top 10 directores con mayor presencia"):
+            bdir = bridge_directors[bridge_directors["content_key"].isin(fp["content_key"])]
+            topdir = bdir["director"].value_counts().head(10).sort_values()
+            fig = px.bar(x=topdir.values, y=topdir.index, orientation="h", color_discrete_sequence=[theme.TEAL])
+            fig.update_layout(**theme.PLOTLY_LAYOUT, xaxis_title="Títulos", yaxis_title="")
+            st.plotly_chart(fig, use_container_width=True)
     with col4:
-        st.markdown("##### Catálogo por tramo de volumen de votos")
-        order = ["0 votos", "1-50", "51-500", "501-5.000", ">5.000 votos"]
-        h = f["tramo_votos"].value_counts().reindex(order).fillna(0).reset_index()
-        h.columns = ["tramo", "titulos"]
-        fig = px.bar(h, x="tramo", y="titulos", color_discrete_sequence=[theme.SECONDARY])
-        fig.update_layout(**theme.PLOTLY_LAYOUT, xaxis_title="")
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Catálogo por tramo de volumen de votos"):
+            order = ["0 votos", "1-50", "51-500", "501-5.000", ">5.000 votos"]
+            h = f["tramo_votos"].value_counts().reindex(order).fillna(0).reset_index()
+            h.columns = ["tramo", "titulos"]
+            fig = px.bar(h, x="tramo", y="titulos", color_discrete_sequence=[theme.SECONDARY])
+            fig.update_layout(**theme.PLOTLY_LAYOUT, xaxis_title="")
+            st.plotly_chart(fig, use_container_width=True)
 
 
 # ===========================================================================
@@ -302,6 +309,8 @@ def page_popularidad(f):
 # ===========================================================================
 def page_financiero(f):
     st.title("04. Financiero Películas — Gerencia de Finanzas")
+    theme.page_kicker("Cómo rinde económicamente el catálogo de películas — presupuesto, "
+                       "recaudación y rentabilidad real, con la fórmula de ganancia auditada y corregida.")
     st.caption("Página filtrada automáticamente a type = \"Movie\".")
     solo_con_datos = st.toggle("Solo películas con datos financieros reportados (budget > 0)", value=True)
 
@@ -326,60 +335,60 @@ def page_financiero(f):
 
     col1, col2 = st.columns([1.3, 1])
     with col1:
-        st.markdown("##### Costo–Beneficio por género (barras) y ROI (línea)")
-        bg = bridge_genres[bridge_genres["content_key"].isin(base["content_key"])]
-        gm = bg.merge(base[["content_key", "budget", "revenue"]], on="content_key")
-        agg = gm.groupby("genres").agg(presupuesto=("budget", "sum"), recaudacion=("revenue", "sum")).reset_index()
-        agg["roi"] = np.where(agg["presupuesto"] > 0, (agg["recaudacion"] - agg["presupuesto"]) / agg["presupuesto"] * 100, 0)
-        agg = agg.sort_values("recaudacion", ascending=False).head(12)
-        fig = go.Figure()
-        fig.add_bar(x=agg["genres"], y=agg["presupuesto"], name="Presupuesto", marker_color=theme.SECONDARY)
-        fig.add_bar(x=agg["genres"], y=agg["recaudacion"], name="Recaudación", marker_color=theme.PRIMARY)
-        fig.add_trace(go.Scatter(x=agg["genres"], y=agg["roi"], name="ROI %", yaxis="y2",
-                                  line=dict(color=theme.GREEN, width=3)))
-        fig.update_layout(**theme.PLOTLY_LAYOUT, barmode="group",
-                           yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Costo–Beneficio por género", "Barras: presupuesto y recaudación · Línea: ROI"):
+            bg = bridge_genres[bridge_genres["content_key"].isin(base["content_key"])]
+            gm = bg.merge(base[["content_key", "budget", "revenue"]], on="content_key")
+            agg = gm.groupby("genres").agg(presupuesto=("budget", "sum"), recaudacion=("revenue", "sum")).reset_index()
+            agg["roi"] = np.where(agg["presupuesto"] > 0, (agg["recaudacion"] - agg["presupuesto"]) / agg["presupuesto"] * 100, 0)
+            agg = agg.sort_values("recaudacion", ascending=False).head(12)
+            fig = go.Figure()
+            fig.add_bar(x=agg["genres"], y=agg["presupuesto"], name="Presupuesto", marker_color=theme.SECONDARY)
+            fig.add_bar(x=agg["genres"], y=agg["recaudacion"], name="Recaudación", marker_color=theme.PRIMARY)
+            fig.add_trace(go.Scatter(x=agg["genres"], y=agg["roi"], name="ROI %", yaxis="y2",
+                                      line=dict(color=theme.GREEN, width=3)))
+            fig.update_layout(**theme.PLOTLY_LAYOUT, barmode="group", hovermode="x unified",
+                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
+            st.plotly_chart(fig, use_container_width=True)
     with col2:
-        st.markdown("##### Presupuesto vs. Recaudación (punto de equilibrio)")
-        bep = base[(base["budget"] > 0)]
-        fig = px.scatter(bep, x="budget", y="revenue", size=bep["roi_titulo_pct"].clip(-100, 500).abs() + 1,
-                          color_discrete_sequence=[theme.PRIMARY], hover_name="title", opacity=0.55)
-        mx = float(max(bep["budget"].max(), bep["revenue"].max())) if len(bep) else 1
-        fig.add_trace(go.Scatter(x=[0, mx], y=[0, mx], mode="lines", name="Equilibrio",
-                                  line=dict(color=theme.RED, dash="dash")))
-        fig.update_layout(**theme.PLOTLY_LAYOUT, showlegend=False)
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Presupuesto vs. Recaudación", "Punto de equilibrio (línea punteada = ni gana ni pierde)"):
+            bep = base[(base["budget"] > 0)]
+            fig = px.scatter(bep, x="budget", y="revenue", size=bep["roi_titulo_pct"].clip(-100, 500).abs() + 1,
+                              color_discrete_sequence=[theme.PRIMARY], hover_name="title", opacity=0.55)
+            mx = float(max(bep["budget"].max(), bep["revenue"].max())) if len(bep) else 1
+            fig.add_trace(go.Scatter(x=[0, mx], y=[0, mx], mode="lines", name="Equilibrio",
+                                      line=dict(color=theme.RED, dash="dash")))
+            fig.update_layout(**theme.PLOTLY_LAYOUT, showlegend=False)
+            st.plotly_chart(fig, use_container_width=True)
 
     col3, col4 = st.columns([1, 1.3])
     with col3:
-        st.markdown("##### Evolución anual de rentabilidad")
-        ev = base.groupby("release_year").agg(budget=("budget", "sum"), revenue=("revenue", "sum")).reset_index()
-        ev["ganancia"] = ev["revenue"] - ev["budget"]
-        ev["roi"] = np.where(ev["budget"] > 0, ev["ganancia"] / ev["budget"] * 100, 0)
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=ev["release_year"], y=ev["ganancia"], name="Ganancia Neta", fill="tozeroy",
-                                  line=dict(color=theme.PRIMARY)))
-        fig.add_trace(go.Scatter(x=ev["release_year"], y=ev["roi"], name="ROI %", yaxis="y2",
-                                  line=dict(color=theme.GREEN)))
-        fig.update_layout(**theme.PLOTLY_LAYOUT,
-                           yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
-        st.plotly_chart(fig, use_container_width=True)
+        with theme.chart_card("Evolución anual de rentabilidad"):
+            ev = base.groupby("release_year").agg(budget=("budget", "sum"), revenue=("revenue", "sum")).reset_index()
+            ev["ganancia"] = ev["revenue"] - ev["budget"]
+            ev["roi"] = np.where(ev["budget"] > 0, ev["ganancia"] / ev["budget"] * 100, 0)
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=ev["release_year"], y=ev["ganancia"], name="Ganancia Neta", fill="tozeroy",
+                                      line=dict(color=theme.PRIMARY)))
+            fig.add_trace(go.Scatter(x=ev["release_year"], y=ev["roi"], name="ROI %", yaxis="y2",
+                                      line=dict(color=theme.GREEN)))
+            fig.update_layout(**theme.PLOTLY_LAYOUT, hovermode="x unified",
+                               yaxis2=dict(overlaying="y", side="right", showgrid=False, color=theme.GREEN))
+            st.plotly_chart(fig, use_container_width=True)
     with col4:
-        st.markdown("##### Top 15 películas más rentables")
-        top15 = base.nlargest(15, "ganancia_neta_titulo")[
-            ["title", "release_year", "budget", "revenue", "ganancia_neta_titulo", "roi_titulo_pct"]
-        ].copy()
-        top15.columns = ["Título", "Año", "Presupuesto", "Recaudación", "Ganancia Neta", "ROI %"]
-        st.dataframe(
-            top15, use_container_width=True, height=400, hide_index=True,
-            column_config={
-                "Presupuesto": st.column_config.NumberColumn(format="$%.0f"),
-                "Recaudación": st.column_config.NumberColumn(format="$%.0f"),
-                "Ganancia Neta": st.column_config.NumberColumn(format="$%.0f"),
-                "ROI %": st.column_config.ProgressColumn(min_value=0, max_value=500, format="%.0f%%"),
-            },
-        )
+        with theme.chart_card("Top 15 películas más rentables"):
+            top15 = base.nlargest(15, "ganancia_neta_titulo")[
+                ["title", "release_year", "budget", "revenue", "ganancia_neta_titulo", "roi_titulo_pct"]
+            ].copy()
+            top15.columns = ["Título", "Año", "Presupuesto", "Recaudación", "Ganancia Neta", "ROI %"]
+            st.dataframe(
+                top15, use_container_width=True, height=400, hide_index=True,
+                column_config={
+                    "Presupuesto": st.column_config.NumberColumn(format="$%.0f"),
+                    "Recaudación": st.column_config.NumberColumn(format="$%.0f"),
+                    "Ganancia Neta": st.column_config.NumberColumn(format="$%.0f"),
+                    "ROI %": st.column_config.ProgressColumn(min_value=0, max_value=500, format="%.0f%%"),
+                },
+            )
 
 
 ROUTES = {

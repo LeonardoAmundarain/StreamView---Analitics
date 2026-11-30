@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Paleta e identidad visual StreamView Analytics (Dark UI, WCAG AAA)."""
+import streamlit as st
 
 BG_CANVAS = "#0B0F19"
 BG_CARD = "#151C2C"
@@ -26,9 +27,15 @@ PLOTLY_LAYOUT = dict(
     font=dict(color=TEXT_SUBTLE, family="Segoe UI, sans-serif", size=12),
     title_font=dict(color=TEXT_TITLE, size=15),
     legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=TEXT_SUBTLE)),
-    margin=dict(l=10, r=10, t=40, b=10),
+    margin=dict(l=10, r=10, t=10, b=10),
     xaxis=dict(gridcolor=GRID, zerolinecolor=GRID, color=TEXT_SUBTLE),
     yaxis=dict(gridcolor=GRID, zerolinecolor=GRID, color=TEXT_SUBTLE),
+    hoverlabel=dict(
+        bgcolor=BG_CANVAS,
+        bordercolor=PRIMARY,
+        font=dict(color=TEXT_TITLE, size=13, family="Segoe UI, sans-serif"),
+        align="left",
+    ),
 )
 
 LOGO_SVG = """
@@ -50,7 +57,15 @@ LOGO_SVG = """
 
 CSS = f"""
 <style>
+:root, html, body {{ color-scheme: dark; }}
 .stApp {{ background-color: {BG_CANVAS}; }}
+@media (max-width: 600px) {{
+    [data-testid="stMetric"] {{ padding: 10px 12px 8px 12px; }}
+    [data-testid="stMetricValue"] {{ font-size: 1.3rem; }}
+    .sv-card {{ padding: 10px 14px; }}
+    h1 {{ font-size: 1.4rem !important; }}
+    h2 {{ font-size: 1.15rem !important; }}
+}}
 section[data-testid="stSidebar"] {{
     background-color: {BG_SIDEBAR};
     border-right: 1px solid {BORDER_CARD};
@@ -62,7 +77,15 @@ section[data-testid="stSidebar"] {{
     padding: 14px 16px 10px 16px;
 }}
 [data-testid="stMetricLabel"] {{ color: {TEXT_SUBTLE}; }}
-[data-testid="stMetricValue"] {{ color: {TEXT_TITLE}; }}
+[data-testid="stMetricValue"] {{
+    color: {TEXT_TITLE};
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    font-size: 1.55rem !important;
+    line-height: 1.25 !important;
+    word-break: break-word;
+}}
 .sv-card {{
     background-color: {BG_CARD};
     border: 1px solid {BORDER_CARD};
@@ -71,7 +94,16 @@ section[data-testid="stSidebar"] {{
     margin-bottom: 10px;
 }}
 h1, h2, h3 {{ color: {TEXT_TITLE} !important; }}
+h1 {{ text-align: center; margin-bottom: 0.15rem !important; }}
 .sv-subtitle {{ color: {TEXT_SUBTLE}; font-size: 0.85rem; }}
+.sv-kicker {{
+    text-align: center;
+    color: {TEXT_SUBTLE};
+    font-size: 0.92rem;
+    font-style: italic;
+    max-width: 760px;
+    margin: 0 auto 1.6rem auto;
+}}
 div[data-testid="stDataFrame"] {{ border: 1px solid {BORDER_CARD}; border-radius: 8px; }}
 .stButton>button {{
     background-color: {BG_CARD};
@@ -80,5 +112,62 @@ div[data-testid="stDataFrame"] {{ border: 1px solid {BORDER_CARD}; border-radius
     border-radius: 8px;
 }}
 .stButton>button:hover {{ border-color: {PRIMARY}; color: {PRIMARY}; }}
+
+/* ---- Tarjetas de gráficos: encabezado redondeado ("ovalado") y centrado ---- */
+[data-testid="stVerticalBlockBorderWrapper"] {{
+    border-radius: 18px !important;
+    border-color: {BORDER_CARD} !important;
+    background-color: {BG_CARD} !important;
+    overflow: hidden;
+}}
+.sv-card-header {{
+    margin: -1rem -1rem 0.85rem -1rem;
+    padding: 16px 20px 13px 20px;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(139,92,246,0.20), rgba(59,130,246,0.12));
+    border-bottom: 1px solid {BORDER_CARD};
+    border-radius: 18px 18px 0 0;
+}}
+.sv-card-title {{
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: {TEXT_TITLE};
+    letter-spacing: 0.2px;
+    line-height: 1.3;
+}}
+.sv-card-subtitle {{
+    font-size: 0.78rem;
+    color: {TEXT_SUBTLE};
+    margin-top: 3px;
+}}
+@media (max-width: 600px) {{
+    .sv-card-header {{ padding: 13px 14px 10px 14px; }}
+    .sv-card-title {{ font-size: 0.92rem; }}
+    .sv-kicker {{ font-size: 0.82rem; margin-bottom: 1.1rem; }}
+}}
 </style>
 """
+
+
+def chart_card(title, subtitle=None):
+    """Contenedor con borde redondeado y encabezado centrado tipo 'card' para
+    envolver un gráfico Plotly o una tabla, dando una presentación consistente
+    (PC, tablet, teléfono) y un remate superior más ovalado.
+
+    Uso:
+        with theme.chart_card("Título del gráfico"):
+            st.plotly_chart(fig, use_container_width=True)
+    """
+    container = st.container(border=True)
+    sub_html = f'<div class="sv-card-subtitle">{subtitle}</div>' if subtitle else ""
+    container.markdown(
+        f'<div class="sv-card-header"><div class="sv-card-title">{title}</div>{sub_html}</div>',
+        unsafe_allow_html=True,
+    )
+    return container
+
+
+def page_kicker(text: str):
+    """Línea narrativa centrada bajo el título de página (continuidad del
+    storytelling entre las 4 pantallas)."""
+    st.markdown(f'<div class="sv-kicker">{text}</div>', unsafe_allow_html=True)
